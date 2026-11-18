@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="920" viewBox="0 0 1680 920">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #1c2833; }
+      .title { font-size: 30px; font-weight: 700; }
+      .box { font-size: 15px; font-weight: 600; }
+      .term { font-size: 17px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 700; }
+      .legend { font-size: 13px; font-weight: 600; fill: #5d6d7e; }
+    </style>
+  </defs>
+  <rect width="1680" height="920" fill="#ffffff"/>
+  <text class="title" x="840" y="42" text-anchor="middle">Inteligentne lustro &#8211; b&#322;&#261;d systemu</text>
+
+  <ellipse cx="68" cy="163" rx="52" ry="36" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="68" y="169" text-anchor="middle">Start</text>
+
+  <polygon points="156,120 370,120 354,206 140,206" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="255" y="155" text-anchor="middle">Feedback: tryb Idle</text>
+  <text class="box" x="255" y="177" text-anchor="middle">ostatni znany stan</text>
+
+  <polygon points="416,120 700,120 684,206 400,206" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="550" y="155" text-anchor="middle">Wej&#347;cie g&#322;osowe:</text>
+  <text class="box" x="550" y="177" text-anchor="middle">&#8222;Jaka jest dzisiaj pogoda?&#8221;</text>
+
+  <rect x="730" y="120" width="210" height="86" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="835" y="155" text-anchor="middle">Nagranie d&#378;wi&#281;ku</text>
+  <text class="box" x="835" y="177" text-anchor="middle">i rozpoznanie mowy</text>
+
+  <polygon points="1105,97 1250,163 1105,229 960,163" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1105" y="158" text-anchor="middle">Czy transkrypcja</text>
+  <text class="box" x="1105" y="180" text-anchor="middle">jest poprawna?</text>
+
+  <line x1="120" y1="163" x2="148" y2="163" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="364" y1="163" x2="406" y2="163" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="694" y1="163" x2="728" y2="163" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="940" y1="163" x2="958" y2="163" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <polygon points="416,292 710,292 694,364 400,364" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="555" y="320" text-anchor="middle">Nie: b&#322;&#261;d u&#380;ytkownika,</text>
+  <text class="box" x="555" y="342" text-anchor="middle">powt&#243;rz polecenie</text>
+  <polyline points="1048,205 1048,250 555,250 555,290" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="860" y="240" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+
+  <rect x="960" y="300" width="290" height="78" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1105" y="332" text-anchor="middle">Zapytanie do us&#322;ugi</text>
+  <text class="box" x="1105" y="354" text-anchor="middle">prognozy pogody</text>
+  <line x1="1105" y1="229" x2="1105" y2="298" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1140" y="268" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <polygon points="1105,400 1260,470 1105,540 950,470" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1105" y="464" text-anchor="middle">Czy us&#322;uga</text>
+  <text class="box" x="1105" y="486" text-anchor="middle">odpowiedzia&#322;a?</text>
+  <line x1="1105" y1="378" x2="1105" y2="398" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="160" y="434" width="360" height="72" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="340" y="462" text-anchor="middle">Tak: us&#322;uga dzia&#322;a &#8211; dalej</text>
+  <text class="box" x="340" y="484" text-anchor="middle">przebieg prawid&#322;owy</text>
+  <line x1="950" y1="470" x2="522" y2="470" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="730" y="460" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <rect x="690" y="630" width="330" height="78" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="855" y="662" text-anchor="middle">Zapis b&#322;&#281;du technicznego:</text>
+  <text class="box" x="855" y="684" text-anchor="middle">timeout lub brak sieci</text>
+
+  <polygon points="1076,630 1430,630 1414,708 1060,708" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="1245" y="660" text-anchor="middle">Feedback na ekranie:</text>
+  <text class="box" x="1245" y="682" text-anchor="middle">&#8222;B&#322;&#261;d systemu. Spr&#243;buj ponownie&#8221;</text>
+
+  <ellipse cx="1245" cy="810" rx="200" ry="46" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="1245" y="804" text-anchor="middle">Koniec / proces przerwany</text>
+  <text class="term" x="1245" y="826" text-anchor="middle">powr&#243;t do trybu Idle</text>
+
+  <polyline points="1105,540 1105,595 855,595 855,628" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1060" y="586" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+  <line x1="1020" y1="669" x2="1066" y2="669" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1245" y1="708" x2="1245" y2="762" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text class="legend" x="840" y="895" text-anchor="middle">Owal &#8211; start/koniec &#160;&#183;&#160; Prostok&#261;t &#8211; proces &#160;&#183;&#160; R&#243;wnoleg&#322;obok &#8211; wej&#347;cie/wyj&#347;cie &#160;&#183;&#160; Romb &#8211; decyzja</text>
+</svg>

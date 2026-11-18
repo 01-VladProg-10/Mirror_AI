@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="760" viewBox="0 0 1680 760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #1c2833; }
+      .title { font-size: 28px; font-weight: 700; }
+      .box { font-size: 15px; font-weight: 600; }
+      .term { font-size: 18px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 700; }
+      .legend { font-size: 13px; font-weight: 600; fill: #5d6d7e; }
+    </style>
+  </defs>
+  <rect width="1680" height="760" fill="#ffffff"/>
+  <text class="title" x="840" y="40" text-anchor="middle">Inteligentne lustro &#8211; przerwanie przez u&#380;ytkownika, wariant 1 (&#347;wiadome)</text>
+
+  <ellipse cx="62" cy="155" rx="48" ry="34" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="62" y="161" text-anchor="middle">Start</text>
+
+  <polygon points="146,115 340,115 324,195 130,195" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="235" y="147" text-anchor="middle">Feedback: tryb Idle</text>
+  <text class="box" x="235" y="169" text-anchor="middle">system czeka na mow&#281;</text>
+
+  <polygon points="386,115 590,115 574,195 370,195" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="480" y="147" text-anchor="middle">Wej&#347;cie: u&#380;ytkownik</text>
+  <text class="box" x="480" y="169" text-anchor="middle">budzi lustro g&#322;osem</text>
+
+  <polygon points="636,115 820,115 804,195 620,195" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="720" y="147" text-anchor="middle">Feedback na ekranie:</text>
+  <text class="box" x="720" y="169" text-anchor="middle">&#8222;S&#322;ucham&#8221;</text>
+
+  <polygon points="866,115 1070,115 1054,195 850,195" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="960" y="147" text-anchor="middle">Wej&#347;cie: &#8222;Anuluj&#8221;</text>
+  <text class="box" x="960" y="169" text-anchor="middle">lub &#8222;Stop&#8221;</text>
+
+  <rect x="1100" y="115" width="175" height="80" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1187" y="147" text-anchor="middle">STT zamienia</text>
+  <text class="box" x="1187" y="169" text-anchor="middle">mow&#281; na tekst</text>
+
+  <polygon points="1455,93 1575,155 1455,217 1335,155" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1455" y="150" text-anchor="middle">Czy to &#347;wiadome</text>
+  <text class="box" x="1455" y="170" text-anchor="middle">przerwanie?</text>
+
+  <line x1="110" y1="155" x2="136" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="334" y1="155" x2="376" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="584" y1="155" x2="626" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="814" y1="155" x2="856" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1064" y1="155" x2="1098" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1275" y1="155" x2="1333" y2="155" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1280" y="300" width="350" height="74" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1455" y="330" text-anchor="middle">Zatrzymanie nagrywania</text>
+  <text class="box" x="1455" y="352" text-anchor="middle">i wyczyszczenie sesji</text>
+  <line x1="1455" y1="217" x2="1455" y2="298" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1490" y="262" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <polygon points="1296,430 1646,430 1630,508 1280,508" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="1463" y="460" text-anchor="middle">Feedback: &#8222;Anulowano.&#8221;</text>
+  <text class="box" x="1463" y="482" text-anchor="middle">Wracam do trybu Idle</text>
+  <line x1="1455" y1="374" x2="1455" y2="428" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <ellipse cx="1455" cy="610" rx="165" ry="46" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="1455" y="604" text-anchor="middle" font-size="16">Koniec / powr&#243;t do Idle</text>
+  <text class="term" x="1455" y="626" text-anchor="middle" font-size="16">mo&#380;na zacz&#261;&#263; od nowa</text>
+  <line x1="1455" y1="508" x2="1455" y2="562" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="180" y="330" width="420" height="80" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="390" y="362" text-anchor="middle">Dalsza obs&#322;uga polecenia</text>
+  <text class="box" x="390" y="384" text-anchor="middle">(przebieg prawid&#322;owy)</text>
+  <polyline points="1403,190 1403,268 390,268 390,328" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="900" y="258" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+
+  <text class="legend" x="840" y="730" text-anchor="middle">Owal &#8211; start/koniec &#160;&#183;&#160; Prostok&#261;t &#8211; proces &#160;&#183;&#160; R&#243;wnoleg&#322;obok &#8211; wej&#347;cie/wyj&#347;cie &#160;&#183;&#160; Romb &#8211; decyzja</text>
+</svg>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lustro</title>
+  </head>
+  <body>
+    <main id="mirror">
+      <video id="camera" autoplay playsinline muted></video>
+      <div id="camera-message" hidden>
+        <p id="camera-text"></p>
+        <button id="camera-start" type="button">Włącz kamerę</button>
+      </div>
+      <footer class="clock">
+        <p id="time"></p>
+        <p id="day"></p>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

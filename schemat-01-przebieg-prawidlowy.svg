@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="940" viewBox="0 0 1680 940">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #1c2833; }
+      .title { font-size: 30px; font-weight: 700; }
+      .box { font-size: 15px; font-weight: 600; }
+      .term { font-size: 18px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 700; }
+      .legend { font-size: 13px; font-weight: 600; fill: #5d6d7e; }
+    </style>
+  </defs>
+  <rect width="1680" height="940" fill="#ffffff"/>
+  <text class="title" x="840" y="42" text-anchor="middle">Inteligentne lustro &#8211; przebieg prawid&#322;owy</text>
+
+  <ellipse cx="78" cy="148" rx="56" ry="36" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="78" y="154" text-anchor="middle">Start</text>
+
+  <polygon points="176,110 400,110 384,188 160,188" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="280" y="140" text-anchor="middle">Feedback: tryb Idle</text>
+  <text class="box" x="280" y="162" text-anchor="middle">godzina, data, pogoda</text>
+
+  <polygon points="456,110 690,110 674,188 440,188" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="565" y="140" text-anchor="middle">Wej&#347;cie g&#322;osowe:</text>
+  <text class="box" x="565" y="162" text-anchor="middle">&#8222;Co powinienem ubra&#263;?&#8221;</text>
+
+  <rect x="720" y="110" width="175" height="78" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="807" y="140" text-anchor="middle">Nagranie d&#378;wi&#281;ku</text>
+  <text class="box" x="807" y="162" text-anchor="middle">z mikrofonu</text>
+
+  <rect x="925" y="110" width="185" height="78" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1017" y="140" text-anchor="middle">STT zamienia</text>
+  <text class="box" x="1017" y="162" text-anchor="middle">mow&#281; na tekst</text>
+
+  <polygon points="1268,86 1400,148 1268,210 1136,148" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1268" y="143" text-anchor="middle">Czy transkrypcja</text>
+  <text class="box" x="1268" y="163" text-anchor="middle">jest poprawna?</text>
+
+  <line x1="134" y1="148" x2="166" y2="148" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="394" y1="148" x2="446" y2="148" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="684" y1="148" x2="718" y2="148" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="895" y1="148" x2="923" y2="148" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1110" y1="148" x2="1134" y2="148" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <polygon points="456,252 700,252 684,324 440,324" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="570" y="280" text-anchor="middle">Feedback o b&#322;&#281;dzie:</text>
+  <text class="box" x="570" y="302" text-anchor="middle">&#8222;Nie rozumiem, powt&#243;rz&#8221;</text>
+  <polyline points="1215,185 1215,288 692,288" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1040" y="278" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+  <line x1="565" y1="252" x2="565" y2="190" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <polygon points="1268,330 1436,404 1268,478 1100,404" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1268" y="398" text-anchor="middle">Czy pytanie dotyczy</text>
+  <text class="box" x="1268" y="420" text-anchor="middle">pogody lub ubioru?</text>
+  <line x1="1268" y1="210" x2="1268" y2="328" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1304" y="275" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <rect x="150" y="366" width="390" height="76" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="345" y="396" text-anchor="middle">Sukces &#8211; proste polecenie:</text>
+  <text class="box" x="345" y="418" text-anchor="middle">muzyka, g&#322;o&#347;no&#347;&#263;, zmiana widoku</text>
+  <line x1="1100" y1="404" x2="542" y2="404" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="820" y="394" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+
+  <rect x="470" y="545" width="250" height="90" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="595" y="578" text-anchor="middle">Pobranie prognozy</text>
+  <text class="box" x="595" y="600" text-anchor="middle">pogody na kilka dni</text>
+  <rect x="750" y="545" width="270" height="90" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="885" y="578" text-anchor="middle">LLM tworzy odpowied&#378;</text>
+  <text class="box" x="885" y="600" text-anchor="middle">i porad&#281; ubraniow&#261;</text>
+  <rect x="1050" y="545" width="210" height="90" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1155" y="578" text-anchor="middle">TTS zamienia</text>
+  <text class="box" x="1155" y="600" text-anchor="middle">tekst na mow&#281;</text>
+
+  <polyline points="1268,478 1268,520 595,520 595,543" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1210" y="512" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+  <line x1="720" y1="590" x2="748" y2="590" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1020" y1="590" x2="1048" y2="590" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <polygon points="168,760 560,760 542,842 150,842" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="355" y="792" text-anchor="middle">Feedback: odpowied&#378; na ekranie</text>
+  <text class="box" x="355" y="814" text-anchor="middle">oraz komunikat g&#322;osowy</text>
+  <ellipse cx="820" cy="801" rx="155" ry="44" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="820" y="795" text-anchor="middle" font-size="16">Koniec / powr&#243;t</text>
+  <text class="term" x="820" y="815" text-anchor="middle" font-size="16">do trybu Idle</text>
+
+  <line x1="345" y1="442" x2="345" y2="758" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <polyline points="1155,635 1155,730 500,730 500,758" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="552" y1="801" x2="663" y2="801" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text class="legend" x="840" y="910" text-anchor="middle">Owal &#8211; start/koniec &#160;&#183;&#160; Prostok&#261;t &#8211; proces &#160;&#183;&#160; R&#243;wnoleg&#322;obok &#8211; wej&#347;cie/wyj&#347;cie &#160;&#183;&#160; Romb &#8211; decyzja</text>
+</svg>

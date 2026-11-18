@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="760" viewBox="0 0 1680 760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #1c2833; }
+      .title { font-size: 28px; font-weight: 700; }
+      .box { font-size: 15px; font-weight: 600; }
+      .term { font-size: 18px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 700; }
+      .legend { font-size: 13px; font-weight: 600; fill: #5d6d7e; }
+    </style>
+  </defs>
+  <rect width="1680" height="760" fill="#ffffff"/>
+  <text class="title" x="840" y="40" text-anchor="middle">Inteligentne lustro &#8211; przerwanie przez u&#380;ytkownika, wariant 2 (nieprawid&#322;owe dane)</text>
+
+  <ellipse cx="64" cy="159" rx="50" ry="36" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="64" y="165" text-anchor="middle">Start</text>
+
+  <polygon points="156,115 360,115 344,203 140,203" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="250" y="151" text-anchor="middle">Feedback: tryb Idle</text>
+  <text class="box" x="250" y="173" text-anchor="middle">system czeka na mow&#281;</text>
+
+  <polygon points="406,115 690,115 674,203 390,203" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="540" y="145" text-anchor="middle">Wej&#347;cie niepoprawne:</text>
+  <text class="box" x="540" y="167" text-anchor="middle">szum, cisza albo polecenie</text>
+  <text class="box" x="540" y="189" text-anchor="middle">spoza zakresu</text>
+
+  <rect x="720" y="115" width="210" height="88" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="825" y="151" text-anchor="middle">Nagranie i STT</text>
+  <text class="box" x="825" y="173" text-anchor="middle">mowa na tekst</text>
+
+  <polygon points="1090,91 1235,159 1090,227 945,159" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="1090" y="154" text-anchor="middle">Czy polecenie</text>
+  <text class="box" x="1090" y="176" text-anchor="middle">jest poprawne?</text>
+
+  <line x1="114" y1="159" x2="148" y2="159" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="354" y1="159" x2="396" y2="159" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="684" y1="159" x2="718" y2="159" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="930" y1="159" x2="943" y2="159" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1340" y="200" width="280" height="76" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1480" y="230" text-anchor="middle">Polecenie poprawne</text>
+  <text class="box" x="1480" y="252" text-anchor="middle">przebieg prawid&#322;owy</text>
+  <polyline points="1235,159 1500,159 1500,198" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1360" y="150" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <polygon points="156,310 450,310 434,398 140,398" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="295" y="346" text-anchor="middle">Feedback o b&#322;&#281;dzie:</text>
+  <text class="box" x="295" y="368" text-anchor="middle">&#8222;Nie rozumiem. Powt&#243;rz&#8221;</text>
+
+  <polygon points="496,310 780,310 764,398 480,398" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+  <text class="box" x="630" y="346" text-anchor="middle">Kolejna pr&#243;ba: cisza</text>
+  <text class="box" x="630" y="368" text-anchor="middle">albo zn&#243;w z&#322;e dane</text>
+
+  <polygon points="960,286 1100,354 960,422 820,354" fill="#A9DFBF" stroke="#1E8449" stroke-width="2"/>
+  <text class="box" x="960" y="348" text-anchor="middle">Czy druga pr&#243;ba</text>
+  <text class="box" x="960" y="370" text-anchor="middle">jest poprawna?</text>
+
+  <polyline points="1090,227 1090,268 295,268 295,308" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="700" y="258" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+  <line x1="444" y1="354" x2="486" y2="354" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="774" y1="354" x2="818" y2="354" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1240" y="316" width="300" height="76" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="1390" y="346" text-anchor="middle">Tak: polecenie przyj&#281;te,</text>
+  <text class="box" x="1390" y="368" text-anchor="middle">wr&#243;t do przetwarzania</text>
+  <line x1="1100" y1="354" x2="1238" y2="354" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="1168" y="344" text-anchor="middle" fill="#196F3D" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Tak</text>
+
+  <rect x="150" y="520" width="310" height="78" rx="8" fill="#AED6F1" stroke="#2471A3" stroke-width="2"/>
+  <text class="box" x="305" y="552" text-anchor="middle">Przerwanie interakcji</text>
+  <text class="box" x="305" y="574" text-anchor="middle">po b&#322;&#281;dnych danych</text>
+
+  <polygon points="506,520 860,520 844,598 490,598" fill="#F5B7B1" stroke="#CB4335" stroke-width="2"/>
+  <text class="box" x="675" y="550" text-anchor="middle">Feedback: &#8222;Nie rozpoznano.</text>
+  <text class="box" x="675" y="572" text-anchor="middle">Wracam do trybu Idle&#8221;</text>
+
+  <ellipse cx="1090" cy="559" rx="145" ry="44" fill="#F5B041" stroke="#D68910" stroke-width="2"/>
+  <text class="term" x="1090" y="553" text-anchor="middle" font-size="16">Koniec / mo&#380;na</text>
+  <text class="term" x="1090" y="575" text-anchor="middle" font-size="16">zacz&#261;&#263; od nowa</text>
+
+  <polyline points="960,422 960,485 305,485 305,518" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="label" x="820" y="476" text-anchor="middle" fill="#C0392B" stroke="#ffffff" stroke-width="4" paint-order="stroke fill">Nie</text>
+  <line x1="460" y1="559" x2="496" y2="559" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="854" y1="559" x2="943" y2="559" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text class="legend" x="840" y="730" text-anchor="middle">Owal &#8211; start/koniec &#160;&#183;&#160; Prostok&#261;t &#8211; proces &#160;&#183;&#160; R&#243;wnoleg&#322;obok &#8211; wej&#347;cie/wyj&#347;cie &#160;&#183;&#160; Romb &#8211; decyzja</text>
+</svg>
