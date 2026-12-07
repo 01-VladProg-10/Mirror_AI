@@ -8,6 +8,7 @@
   <body>
     <main id="mirror">
       <video id="camera" autoplay playsinline muted></video>
+      <div id="brightness-veil"></div>
       <div id="camera-message" hidden>
         <p id="camera-text"></p>
         <button id="camera-start" type="button">Włącz kamerę</button>
@@ -16,6 +17,25 @@
         <p id="time"></p>
         <p id="day"></p>
       </footer>
+      <aside id="voice" data-phase="boot">
+        <div class="voice-head">
+          <span id="voice-dot"></span>
+          <p id="voice-state">Ładowanie modeli…</p>
+        </div>
+        <p id="voice-heard"></p>
+        <p id="voice-reply"></p>
+        <p id="music-state" hidden>Muzyka włączona</p>
+        <button id="voice-mic" type="button" hidden>Włącz mikrofon</button>
+      </aside>
+      <section id="mirror-panel" hidden>
+        <h2 id="mirror-panel-title"></h2>
+        <p id="mirror-panel-body"></p>
+      </section>
+      <div class="volume">
+        <label for="volume">Głośność</label>
+        <input id="volume" type="range" min="0" max="100" value="50" />
+        <span id="volume-value">50</span>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

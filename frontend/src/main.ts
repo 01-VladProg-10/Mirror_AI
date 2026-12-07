@@ -1,4 +1,5 @@
 import "./style.css";
+import { startVoice } from "./voice";
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -14,6 +15,8 @@ const messageText = requireElement<HTMLParagraphElement>("#camera-text");
 const startButton = requireElement<HTMLButtonElement>("#camera-start");
 const timeElement = requireElement<HTMLParagraphElement>("#time");
 const dayElement = requireElement<HTMLParagraphElement>("#day");
+const volumeInput = requireElement<HTMLInputElement>("#volume");
+const volumeValue = requireElement<HTMLSpanElement>("#volume-value");
 
 let startingCamera = false;
 
@@ -111,6 +114,11 @@ async function refreshClock(): Promise<void> {
   dayElement.textContent = data.day;
 }
 
+volumeInput.addEventListener("input", () => {
+  volumeValue.textContent = volumeInput.value;
+});
+
+startVoice(volumeInput, volumeValue);
 void startCamera();
 void refreshClock();
 window.setInterval(() => {
