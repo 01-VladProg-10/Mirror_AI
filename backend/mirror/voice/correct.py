@@ -66,9 +66,6 @@ def correct_utterance(text: str) -> str:
         return ""
     tokens = [_correct_token(token) for token in cleaned.split(" ")]
     corrected = " ".join(token for token in tokens if token)
-    snapped = _snap_phrase(corrected)
-    if snapped:
-        return _capitalize(snapped)
     return _capitalize(corrected)
 
 
@@ -83,25 +80,13 @@ def _correct_token(token: str) -> str:
     prefix, word, suffix = match.groups()
     if not word:
         return token
+    # Proper nouns and place names must not be changed by command vocabulary.
+    if word[0].isupper():
+        return token
     folded = fold(word)
     for known in (*_FUZZY, *_EXACT):
         if fold(known) == folded:
             return f"{prefix}{known}{suffix}"
-    if len(folded) < 5:
-        return token
-    best = ""
-    best_distance = 2
-    ambiguous = False
-    for known in _FUZZY:
-        distance = _distance(folded, fold(known))
-        if distance < best_distance:
-            best = known
-            best_distance = distance
-            ambiguous = False
-        elif distance == best_distance:
-            ambiguous = True
-    if best and best_distance <= 1 and not ambiguous:
-        return f"{prefix}{best}{suffix}"
     return token
 
 

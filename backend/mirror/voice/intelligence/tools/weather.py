@@ -14,7 +14,8 @@ from mirror.voice.intelligence.tools.client import ToolError, get_json
 
 _CACHE: dict[str, tuple[float, dict]] = {}
 _CACHE_SECONDS = 600
-_GEO_CACHE: dict[str, tuple[float, float, str] | None] = {}
+_GEO_CACHE: dict[str, tuple[float, tuple[float, float, str] | None]] = {}
+_GEO_CACHE_SECONDS = 86_400
 
 _LOCATIVE = {
     "warszawie": "Warszawa",
@@ -57,6 +58,23 @@ _SKIP = {
     "roku",
     "dniu",
 }
+_CITY_FORMS = {
+    "warszawie": ("Warszawa", "Warszawie"), "krakowie": ("Kraków", "Krakowie"),
+    "wroclawiu": ("Wrocław", "Wrocławiu"), "gdansku": ("Gdańsk", "Gdańsku"),
+    "poznaniu": ("Poznań", "Poznaniu"), "opolu": ("Opole", "Opolu"),
+    "rzeszowie": ("Rzeszów", "Rzeszowie"),
+    "zielonej gorze": ("Zielona Góra", "Zielonej Górze"),
+    "bielsku-bialej": ("Bielsko-Biała", "Bielsku-Białej"),
+    "nowym saczu": ("Nowy Sącz", "Nowym Sączu"),
+    "bialymstoku": ("Białystok", "Białymstoku"),
+    "toruniu": ("Toruń", "Toruniu"),
+    "warszawy": ("Warszawa", "Warszawie"), "krakowa": ("Kraków", "Krakowie"),
+    "wroclawia": ("Wrocław", "Wrocławiu"), "gdanska": ("Gdańsk", "Gdańsku"),
+    "poznania": ("Poznań", "Poznaniu"), "opola": ("Opole", "Opolu"),
+    "rzeszowa": ("Rzeszów", "Rzeszowie"),
+}
+_PLACE_END = re.compile(r"(?=\b(?:w|we|dla|na)\s+([\wąćęłńóśźż-]+(?:\s+[\wąćęłńóśźż-]+){0,2}))", re.I)
+_TIME_WORDS = {"w", "we", "za", "dzis", "dzisiaj", "jutro", "pojutrze", "weekend", "weekendzie", "tygodniu", "nastepnym", "najblizszym", "ciagu", "godzinach", "sobote", "niedziele", "poniedzialek", "wtorek", "srode", "czwartek", "piatek"}
 _NUMBERS = {
     "jeden": 1,
     "dwa": 2,
@@ -73,7 +91,12 @@ def home_today_speech() -> str:
 
 
 def answer(text: str) -> ToolResult:
-    place, missing = _place(text)
+    try:
+        place, missing = _place(text)
+    except AmbiguousCity as exc:
+        return ToolResult(f"Jest kilka miejscowości o nazwie {exc}. Podaj województwo lub kraj.", uncertain=True, ok=False)
+    except ToolError:
+        return ToolResult("Nie mogę teraz ustalić miejscowości. Spróbuj ponownie za chwilę.", uncertain=True, ok=False)
     if missing:
         return ToolResult(missing, uncertain=True, ok=False)
     try:
@@ -94,7 +117,70 @@ def answer(text: str) -> ToolResult:
             uncertain=True,
             ok=False,
         )
-    return ToolResult(speech, sources=[_source()])
+    try:
+        widget_offset = (0 if date.today().weekday() == 6 else (5 - date.today().weekday()) % 7) if kind == "weekend" else offset
+        widget = _widget_data(payload, place, widget_offset)
+        if kind == "weekend":
+            widget["rain_label"] = "Sobota" if widget_offset else "Dziś"
+    except (KeyError, IndexError, TypeError, ValueError):
+        widget = None
+    actions = [{"name": "refresh_widget", "widget": "weather", "data": widget}] if widget else []
+    return ToolResult(speech, sources=[_source()], actions=actions)
+
+
+def _widget_data(payload: dict, place: tuple, offset: int) -> dict:
+    current = payload["current"]
+    daily = payload.get("daily") or {}
+    code = int(current["weather_code"])
+    city = place[3] if len(place) > 3 else _display_city(place[2])
+    if not city:
+        raise ValueError("Brak nazwy miasta")
+    data = {
+        "city": city,
+        "spoken_city": place[2],
+        "temperature": round(float(current["temperature_2m"])),
+        "feels_like": round(float(current["apparent_temperature"])),
+        "humidity": round(float(current["relative_humidity_2m"])),
+        "wind_speed": round(float(current["wind_speed_10m"])),
+        "cloud_cover": round(float(current["cloud_cover"])),
+        "condition": phrase_for_code(code),
+        "icon": _icon_for_code(code),
+        "rain_probability": None,
+        "rain_label": "Dziś" if offset == 0 else _when(offset),
+        "updated_at": datetime.now(ZoneInfo("Europe/Warsaw")).isoformat(timespec="minutes"),
+    }
+    chances = daily.get("precipitation_probability_max") or []
+    if offset < len(chances) and chances[offset] is not None:
+        data["rain_probability"] = round(float(chances[offset]))
+    return data
+
+
+def _display_city(where: str) -> str:
+    for official, spoken in _SPOKEN.items():
+        if spoken == where:
+            return official
+    for official, spoken in _CITY_FORMS.values():
+        if spoken == where:
+            return official
+    return where
+
+
+def _icon_for_code(code: int) -> str:
+    if code == 0:
+        return "sun"
+    if code in (1, 2):
+        return "partly-cloudy"
+    if code == 3:
+        return "cloud"
+    if code in (45, 48):
+        return "fog"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "snow"
+    if code in (95, 96, 99):
+        return "storm"
+    if code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        return "rain"
+    return "cloud"
 
 
 def phrase_for_code(code: int) -> str:
@@ -118,6 +204,12 @@ def phrase_for_code(code: int) -> str:
 
 
 def _speak(payload: dict, where: str, offset: int, kind: str) -> str:
+    if kind == "weekend":
+        today = date.today()
+        days = [0] if today.weekday() == 6 else [(5 - today.weekday()) % 7, (6 - today.weekday()) % 7]
+        return " ".join(_speak(payload, where, day, "daily") for day in days)
+    if kind == "multi":
+        return " ".join(_speak(payload, where, day, "daily") for day in range(min(3, len(payload["daily"]["time"]))))
     if kind == "sun":
         daily = payload["daily"]
         rise = _clock(daily["sunrise"][offset])
@@ -157,7 +249,7 @@ def _current(payload: dict, where: str) -> str:
     return (
         f"Teraz w {where} jest {phrase_for_code(code)}. "
         f"Temperatura {_degrees(temperature)}, odczuwalna {_degrees(feels)}. "
-        f"Wilgotność {humidity} procent, wiatr {wind} kilometrów na godzinę, "
+        f"Wilgotność {humidity} procent, wiatr {_kilometres(wind)} na godzinę, "
         f"zachmurzenie {clouds} procent."
     )
 
@@ -224,6 +316,10 @@ _COORDS = {
     "szczecin": (53.4285, 14.5528, "Szczecinie"),
     "katowice": (50.2649, 19.0238, "Katowicach"),
     "bydgoszcz": (53.1235, 18.0084, "Bydgoszczy"),
+    "opole": (50.6751, 17.9213, "Opolu"),
+    "rzeszow": (50.0412, 21.9991, "Rzeszowie"),
+    "zielona gora": (51.9356, 15.5062, "Zielonej Górze"),
+    "bielsko-biala": (49.8224, 19.0469, "Bielsku-Białej"),
 }
 
 
@@ -232,47 +328,91 @@ def _place(text: str) -> tuple[tuple[float, float, str], str]:
     folded = fold(text)
     if any(word in folded for word in ("u mnie", "tutaj", " w domu")):
         return home, ""
-    match = re.search(r"\bw\s+([a-z]{3,})", folded)
-    if not match or match.group(1) in _SKIP:
+    requested = requested_city(text)
+    if not requested:
         return home, ""
-    token = match.group(1)
-    name = _LOCATIVE.get(token, token)
+    requested_fold = fold(requested)
+    form = _CITY_FORMS.get(requested_fold)
+    name = form[0] if form else _LOCATIVE.get(requested_fold, requested)
     known = _COORDS.get(fold(name))
     if known:
         return known, ""
-    found = _geocode(name)
+    found = None
+    for candidate in _name_variants(name):
+        found = _geocode(candidate)
+        if found:
+            break
     if found is None:
-        return home, f"Nie znalazłem miejscowości {name}."
+        return home, f"Nie znalazłem miejscowości {requested}. Podaj nazwę w mianowniku lub województwo."
     latitude, longitude, official = found
-    return (latitude, longitude, _SPOKEN.get(official, official)), ""
+    return (latitude, longitude, form[1] if form else _SPOKEN.get(official, requested), official), ""
+
+
+def requested_city(text: str) -> str:
+    """Return a city explicitly named in the utterance, if present."""
+    requested = ""
+    for match in _PLACE_END.finditer(text):
+        city_tokens = []
+        for token in match.group(1).split():
+            if fold(token) in _TIME_WORDS or fold(token) in _SKIP:
+                break
+            city_tokens.append(token)
+        if city_tokens:
+            requested = " ".join(city_tokens).strip(".,?!")
+    return requested
+
+
+def _name_variants(name: str) -> list[str]:
+    variants = [name]
+    lower = name.lower()
+    endings = (("owie", "ów"), ("ewie", "ew"), ("iu", ""), ("ie", ""), ("u", ""))
+    for ending, replacement in endings:
+        if lower.endswith(ending) and len(name) > len(ending) + 2:
+            variants.append(name[:-len(ending)] + replacement)
+            break
+    return variants
 
 
 def _geocode(name: str) -> tuple[float, float, str] | None:
     key = fold(name)
-    if key in _GEO_CACHE:
-        return _GEO_CACHE[key]
+    cached = _GEO_CACHE.get(key)
+    if cached and time.monotonic() - cached[0] < _GEO_CACHE_SECONDS:
+        return cached[1]
     url = (
         "https://geocoding-api.open-meteo.com/v1/search?name="
         + urllib_quote(name)
-        + "&count=1&language=pl&format=json"
+        + "&count=10&language=pl&format=json"
     )
     try:
         payload = get_json(url, timeout=6)
     except ToolError:
-        _GEO_CACHE[key] = None
-        return None
+        raise
     results = payload.get("results") or []
     if not results:
-        _GEO_CACHE[key] = None
+        _GEO_CACHE[key] = (time.monotonic(), None)
         return None
-    top = results[0]
+    exact = [row for row in results if fold(str(row.get("name", ""))) == key]
+    candidates = exact or [row for row in results if key[:4] in fold(str(row.get("name", "")))]
+    if not candidates:
+        _GEO_CACHE[key] = (time.monotonic(), None)
+        return None
+    polish = [row for row in candidates if row.get("country_code") == "PL"]
+    candidates = polish or candidates
+    locations = {(round(float(row["latitude"]), 1), round(float(row["longitude"]), 1)) for row in candidates}
+    if len(locations) > 1:
+        raise AmbiguousCity(name)
+    top = candidates[0]
     official = str(top.get("name") or name)
     if key[:4] not in fold(official) and fold(official)[:4] not in key:
-        _GEO_CACHE[key] = None
+        _GEO_CACHE[key] = (time.monotonic(), None)
         return None
     found = (float(top["latitude"]), float(top["longitude"]), official)
-    _GEO_CACHE[key] = found
+    _GEO_CACHE[key] = (time.monotonic(), found)
     return found
+
+
+class AmbiguousCity(Exception):
+    pass
 
 
 def urllib_quote(value: str) -> str:
@@ -283,11 +423,15 @@ def urllib_quote(value: str) -> str:
 
 def _kind(text: str) -> str:
     folded = fold(text)
+    if "weekend" in folded:
+        return "weekend"
+    if "za trzy dni" not in folded and "za 3 dni" not in folded and any(phrase in folded for phrase in ("najblizsze dni", "kolejne dni", "kilka dni", "trzy dni", "3 dni")):
+        return "multi"
     if "wschod" in folded or "zachod slonc" in folded or "slonca" in folded:
         return "sun"
     if "godzinow" in folded:
         return "hourly"
-    if any(word in folded for word in ("parasol", "pada", "deszcz")):
+    if any(word in folded for word in ("parasol", "pada", "padac", "deszcz", "opad")):
         return "rain"
     if "teraz" in folded or "aktualnie" in folded or "w tej chwili" in folded:
         return "current"
@@ -333,6 +477,12 @@ def _degrees(value: int) -> str:
         unit = "stopnie"
     else:
         unit = "stopni"
+    return f"{int(value)} {unit}"
+
+
+def _kilometres(value: int) -> str:
+    number = abs(int(value))
+    unit = "kilometr" if number == 1 else "kilometry" if number % 10 in (2, 3, 4) and number not in (12, 13, 14) else "kilometrów"
     return f"{int(value)} {unit}"
 
 

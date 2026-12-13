@@ -33,7 +33,7 @@ class Assistant:
         self.knowledge.on_document = self.memory.note_document
         self.knowledge.on_delete = self.memory.forget_source
 
-    def answer(self, text: str, volume: int = 50, brightness: int = 100) -> dict:
+    def answer(self, text: str, volume: int = 50, brightness: int = 100, last_weather_city: str = "") -> dict:
         heard = clip(text, 400)
         if not heard:
             raise VoiceError("Brak tekstu do interpretacji.")
@@ -51,12 +51,20 @@ class Assistant:
         actions: list[dict] = []
         uncertain = False
         for name in chosen.tools:
+            if name == "device":
+                from mirror.voice.actions import device_command
+
+                decision = device_command(heard, volume, brightness)
+                if decision:
+                    speeches.append(decision["reply"])
+                    actions.extend(decision["actions"])
+                continue
             if name == "mirror":
                 speech, mirror_actions = self._mirror(heard, volume, brightness)
                 speeches.append(speech)
                 actions.extend(mirror_actions)
                 continue
-            result = self._run(name, heard)
+            result = self._run(name, heard, last_weather_city)
             if result.speech:
                 speeches.append(result.speech)
             sources.extend(result.sources)
@@ -66,7 +74,7 @@ class Assistant:
         reply, uncertain = guard(reply, uncertain)
         return self._finish(heard, chosen, reply, sources, uncertain, actions)
 
-    def _run(self, name: str, text: str) -> ToolResult:
+    def _run(self, name: str, text: str, last_weather_city: str = "") -> ToolResult:
         if name == "weather":
             return weather.answer(text)
         if name == "clock":
@@ -84,7 +92,7 @@ class Assistant:
         if name == "knowledge":
             return self._knowledge(text)
         if name == "widget":
-            return widgets.answer(text)
+            return widgets.answer(text, last_weather_city)
         return ToolResult("Nie mam narzędzia do tego pytania.", uncertain=True, ok=False)
 
     def _knowledge(self, text: str) -> ToolResult:

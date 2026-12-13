@@ -1,4 +1,5 @@
-import { applyWidgets, restoreWidgets } from "./widgets";
+import { applyWidgets, restoreWidgets, selectedWeatherCity } from "./widgets";
+import { commandFromTranscript, microphoneErrorMessage, shouldCaptureSamples } from "./voicePolicy";
 
 type Phase =
   | "boot"
@@ -16,6 +17,7 @@ type VoiceAction = {
   title?: string;
   body?: string;
   widget?: string;
+  data?: unknown;
 };
 
 type StatusResponse = {
@@ -44,23 +46,24 @@ type InterpretResponse = {
 };
 
 const LABELS: Record<Phase, string> = {
-  boot: "Ładowanie modeli…",
+  boot: "Uruchamianie...",
   "model-error": "Modele niedostępne",
   "mic-error": "Błąd mikrofonu",
-  idle: "Czuwanie",
-  speech: "Nasłuchiwanie",
-  recognizing: "Rozpoznawanie mowy",
-  thinking: "Przetwarzanie polecenia",
-  speaking: "Odpowiadam",
+  idle: "Nasłuchuję",
+  speech: "Słucham wypowiedzi...",
+  recognizing: "Rozpoznaję mowę...",
+  thinking: "Przetwarzam polecenie...",
+  speaking: "Odpowiadam...",
 };
 
+const GREETING = "Cześć! Jestem Mirror AI. Możesz już wydawać mi polecenia.";
+
 const TARGET_RATE = 16_000;
-const START_SAMPLES = 1_600;
-const END_SILENCE = 11_200;
+const START_SAMPLES = 2_400;
+const END_SILENCE = 15_200;
 const MIN_SPEECH = 3_200;
-const MAX_SPEECH = TARGET_RATE * 12;
-const PRE_ROLL = 4_800;
-const AWAKE_MS = 18_000;
+const MAX_SPEECH = TARGET_RATE * 22;
+const PRE_ROLL = 8_000;
 
 export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanElement): void {
   const voice = requireElement<HTMLElement>("#voice");
@@ -70,21 +73,37 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
   const micButton = requireElement<HTMLButtonElement>("#voice-mic");
   const musicState = requireElement<HTMLParagraphElement>("#music-state");
   const veil = requireElement<HTMLDivElement>("#brightness-veil");
+  const controlFeedback = requireElement<HTMLDivElement>("#control-feedback");
   restoreWidgets();
 
   let phase: Phase = "boot";
-  let brightness = 100;
-  let awakeUntil = 0;
+  let brightness = readStoredLevel("mirror-brightness", 100);
+  let lastAudibleVolume = readStoredLevel("mirror-volume-before-mute", 50) || 50;
+  let feedbackTimer = 0;
+  volumeInput.value = String(readStoredLevel("mirror-volume", 50));
+  volumeValue.textContent = volumeInput.value;
+  veil.style.opacity = ((100 - brightness) / 100 * 0.72).toFixed(3);
+  volumeInput.addEventListener("input", () => {
+    const level = clamp(Number(volumeInput.value));
+    storeLevel("mirror-volume", level);
+    if (level > 0) {
+      lastAudibleVolume = level;
+      storeLevel("mirror-volume-before-mute", level);
+    }
+  });
   let speakToken = 0;
-  let bargeInAllowedAt = 0;
+  let suppressMicUntil = 0;
+  let pendingGreeting = false;
+  let greetingAttempted = false;
   let handling = false;
+  let awaitingWeatherCity = false;
   let micStream: MediaStream | null = null;
   let audioContext: AudioContext | null = null;
   let inSpeech = false;
   let speechRun = 0;
   let silenceRun = 0;
   let speechSamples = 0;
-  let noise = 0.008;
+  let noise = 0.004;
   let preRoll: Float32Array[] = [];
   let preRollSamples = 0;
   let speechChunks: Float32Array[] = [];
@@ -93,23 +112,21 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
     phase = next;
     voice.dataset.phase = next;
     stateText.textContent = LABELS[next];
-    if (next === "idle" && !heardText.textContent) {
-      heardText.textContent = isAwake() ? "Słucham polecenia." : "Powiedz: hejka kolego";
-    }
-  }
-
-  function isAwake(): boolean {
-    return Date.now() < awakeUntil;
-  }
-
-  function arm(): void {
-    awakeUntil = Date.now() + AWAKE_MS;
   }
 
   sampleSink = acceptSamples;
+  replyText.textContent = GREETING;
   micButton.addEventListener("click", () => {
     void startMic();
   });
+  const retryGreeting = (): void => {
+    if (pendingGreeting && micStream) {
+      pendingGreeting = false;
+      speak(GREETING, true);
+    }
+  };
+  window.addEventListener("pointerdown", retryGreeting);
+  window.addEventListener("keydown", retryGreeting);
   watchMicrophonePermission();
   void boot();
 
@@ -136,10 +153,10 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
         if (phase === "boot") {
           stateText.textContent = data.detail || LABELS.boot;
         }
-        if (data.stt === "ready" && data.brain === "ready") {
+        if (data.stt === "ready") {
           return;
         }
-        if (data.stt === "error" || data.brain === "error") {
+        if (data.stt === "error") {
           throw new Error(data.error || data.detail || "Nie udało się załadować modeli.");
         }
       } catch (error) {
@@ -176,14 +193,28 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
       replyText.textContent = "";
       heardText.textContent = "";
       setPhase("idle");
+      if (!greetingAttempted) {
+        greetingAttempted = true;
+        replyText.textContent = GREETING;
+        speak(GREETING, true);
+      }
       const track = micStream.getAudioTracks()[0];
+      console.info("Ustawienia mikrofonu", track?.getSettings());
       track?.addEventListener("ended", () => {
         micStream = null;
+        void audioContext?.close();
+        audioContext = null;
+        preRoll = [];
+        speechChunks = [];
+        inSpeech = false;
         showMicProblem("Mikrofon został rozłączony.");
       });
     } catch (error) {
+      micStream?.getTracks().forEach((track) => track.stop());
       micStream = null;
-      showMicProblem(micErrorText(error));
+      await audioContext?.close().catch(() => undefined);
+      audioContext = null;
+      showMicProblem(microphoneErrorMessage(error));
     }
   }
 
@@ -194,22 +225,17 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
   }
 
   function acceptSamples(samples: Float32Array): void {
-    if (!samples.length || handling) {
-      return;
-    }
-    if (phase !== "idle" && phase !== "speech" && phase !== "speaking") {
-      return;
-    }
-    if (phase === "speaking" && Date.now() < bargeInAllowedAt) {
+    if (!samples.length || !shouldCaptureSamples(phase, handling, suppressMicUntil, Date.now())) {
       return;
     }
 
     const level = rms(samples);
-    const interrupting = phase === "speaking";
-    const threshold = Math.max(interrupting ? 0.035 : 0.012, noise * (interrupting ? 5 : 3));
-    const voiced = level > threshold;
-    if (!voiced && !inSpeech && !interrupting) {
-      noise = noise * 0.9 + level * 0.1;
+    const peak = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+    const impulsive = peak > 0.08 && peak > level * 11;
+    const threshold = Math.max(0.005, noise * 2.3);
+    const voiced = level > threshold && !impulsive;
+    if (!inSpeech && !voiced && !impulsive) {
+      noise = Math.min(0.06, noise * 0.98 + level * 0.02);
     }
 
     if (!inSpeech) {
@@ -221,9 +247,6 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
       speechRun += samples.length;
       if (speechRun < START_SAMPLES) {
         return;
-      }
-      if (interrupting) {
-        stopSpeaking();
       }
       inSpeech = true;
       speechChunks = preRoll.slice();
@@ -263,7 +286,7 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
 
   function finishUtterance(forced: boolean): void {
     const chunks = speechChunks;
-    const drop = forced ? 0 : Math.max(0, silenceRun - 1_920);
+    const drop = forced ? 0 : Math.max(0, silenceRun - 4_800);
     inSpeech = false;
     speechChunks = [];
     speechSamples = 0;
@@ -284,24 +307,27 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
     setPhase("recognizing");
     try {
       const transcribed = await postWav("/api/voice/transcribe/", encodeWav(samples, TARGET_RATE));
-      const transcript = (transcribed.transcript || "").trim();
+      const transcript = commandFromTranscript(transcribed.transcript || "");
       if (!transcript) {
-        heardText.textContent = "Cisza, pomijam.";
+        heardText.textContent = "Nie usłyszałem wyraźnej mowy. Spróbuj ponownie.";
         setPhase("idle");
         return;
       }
       heardText.textContent = transcript;
-      const command = prepareCommand(transcript);
-      if (!command) {
-        replyText.textContent = "Powiedz: hejka kolego";
-        setPhase("idle");
-        return;
+      let command = transcript;
+      if (awaitingWeatherCity) {
+        awaitingWeatherCity = false;
+        if (/^(?:w\s+|we\s+)?[\p{L}-]+(?:\s+[\p{L}-]+){0,2}[?.!]?$/iu.test(command)
+          && !/(?:pogod|pokaż|pokaz|ukryj|kalendarz|głoś|glos|jasno)/iu.test(command)) {
+          command = `Pokaż pogodę w ${command.replace(/^(?:w|we)\s+/iu, "").replace(/[?.!]$/u, "")}`;
+        }
       }
       setPhase("thinking");
       const interpreted = await postJson("/api/voice/interpret/", {
         text: command,
         volume: Number(volumeInput.value),
         brightness,
+        weather_city: selectedWeatherCity(),
       });
       applyActions(interpreted.actions ?? []);
       const understood = (interpreted.transcript || command).trim();
@@ -324,29 +350,22 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
     }
   }
 
-  function prepareCommand(transcript: string): string | null {
-    const awake = isAwake();
-    const woke = hasWake(transcript);
-    if (!awake && !woke) {
-      return null;
-    }
-    arm();
-    if (!awake || woke) {
-      return stripWake(transcript) || "Hejka kolego";
-    }
-    return transcript;
-  }
-
   function applyActions(actions: VoiceAction[]): void {
     for (const action of actions) {
+      if (action.name === "request_weather_city") {
+        awaitingWeatherCity = true;
+      }
       if (action.name === "set_volume" && action.value != null) {
-        const level = String(clamp(Number(action.value)));
-        volumeInput.value = level;
-        volumeValue.textContent = level;
+        setVolume(clamp(Number(action.value)));
+      }
+      if (action.name === "restore_volume") {
+        setVolume(lastAudibleVolume || 50);
       }
       if (action.name === "set_brightness" && action.value != null) {
         brightness = clamp(Number(action.value));
         veil.style.opacity = ((100 - brightness) / 100 * 0.72).toFixed(3);
+        storeLevel("mirror-brightness", brightness);
+        showFeedback("Jasność ekranu", brightness);
       }
       if (action.name === "music") {
         const mode = String(action.value ?? "on");
@@ -358,44 +377,129 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
     applyWidgets(actions);
   }
 
-  function speak(text: string): void {
-    if (!window.speechSynthesis) {
+  function setVolume(level: number): void {
+    if (level === 0 && Number(volumeInput.value) > 0) {
+      lastAudibleVolume = Number(volumeInput.value);
+      storeLevel("mirror-volume-before-mute", lastAudibleVolume);
+    }
+    if (level > 0) {
+      lastAudibleVolume = level;
+      storeLevel("mirror-volume-before-mute", level);
+    }
+    volumeInput.value = String(level);
+    volumeValue.textContent = String(level);
+    storeLevel("mirror-volume", level);
+    showFeedback("Głośność mowy", level);
+  }
+
+  function showFeedback(label: string, level: number): void {
+    controlFeedback.textContent = `${label}: ${level} procent`;
+    controlFeedback.hidden = false;
+    window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => { controlFeedback.hidden = true; }, 2500);
+  }
+
+  function speak(text: string, startup = false): void {
+    if (!window.speechSynthesis || Number(volumeInput.value) === 0) {
       setPhase("idle");
       return;
     }
     speakToken += 1;
     const token = speakToken;
     window.speechSynthesis.cancel();
+    resetSpeechDetection();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "pl-PL";
     utterance.rate = 1;
     utterance.volume = Math.min(1, Math.max(0, Number(volumeInput.value) / 100));
-    const polish = window.speechSynthesis
-      .getVoices()
-      .find((item) => item.lang.toLowerCase().startsWith("pl"));
+    const availableVoices = window.speechSynthesis.getVoices();
+    const polish = availableVoices
+      .filter((item) => item.lang.toLowerCase() === "pl-pl")
+      .sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+    if (availableVoices.length && !polish) {
+      setPhase("idle");
+      return;
+    }
     if (polish) {
       utterance.voice = polish;
     }
+    let started = false;
+    let startTimer = 0;
+    let completionTimer = 0;
+    utterance.onstart = () => {
+      started = true;
+      pendingGreeting = false;
+      window.clearTimeout(startTimer);
+      completionTimer = window.setTimeout(() => {
+        if (token === speakToken && phase === "speaking") {
+          window.speechSynthesis.cancel();
+          resetSpeechDetection();
+          suppressMicUntil = Date.now() + 650;
+          setPhase("idle");
+        }
+      }, 30_000);
+    };
     utterance.onend = () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(completionTimer);
       if (token !== speakToken || phase !== "speaking") {
         return;
       }
+      resetSpeechDetection();
+      suppressMicUntil = Date.now() + 650;
       setPhase("idle");
     };
     utterance.onerror = () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(completionTimer);
       if (token === speakToken && phase === "speaking") {
+        if (startup && !started) pendingGreeting = true;
+        resetSpeechDetection();
+        suppressMicUntil = Date.now() + 650;
         setPhase("idle");
       }
     };
-    bargeInAllowedAt = Date.now() + 450;
     setPhase("speaking");
-    window.speechSynthesis.speak(utterance);
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      if (startup) pendingGreeting = true;
+      suppressMicUntil = Date.now() + 650;
+      setPhase("idle");
+      return;
+    }
+    startTimer = window.setTimeout(() => {
+      if (!started && token === speakToken && phase === "speaking") {
+        window.speechSynthesis.cancel();
+        if (startup) pendingGreeting = true;
+        resetSpeechDetection();
+        suppressMicUntil = Date.now() + 650;
+        setPhase("idle");
+      }
+    }, startup ? 2500 : 4000);
   }
 
-  function stopSpeaking(): void {
-    speakToken += 1;
-    window.speechSynthesis?.cancel();
+  function resetSpeechDetection(): void {
+    inSpeech = false;
+    speechRun = 0;
+    silenceRun = 0;
+    speechSamples = 0;
+    preRoll = [];
+    preRollSamples = 0;
+    speechChunks = [];
   }
+}
+
+function readStoredLevel(key: string, fallback: number): number {
+  try {
+    const raw = localStorage.getItem(key);
+    const value = Number(raw);
+    return raw === null || !Number.isFinite(value) ? fallback : clamp(value);
+  } catch { return fallback; }
+}
+
+function storeLevel(key: string, value: number): void {
+  try { localStorage.setItem(key, String(value)); } catch { /* Optional persistence. */ }
 }
 
 function requireElement<T extends Element>(selector: string): T {
@@ -404,6 +508,12 @@ function requireElement<T extends Element>(selector: string): T {
     throw new Error(`Brak elementu ${selector}`);
   }
   return element;
+}
+
+function voiceScore(voice: SpeechSynthesisVoice): number {
+  const name = voice.name.toLowerCase();
+  return (/(female|kobieta|zofia|paulina|agnieszka|ewa|maria)/.test(name) ? 10 : 0)
+    + (/(neural|natural|online)/.test(name) ? 3 : 0);
 }
 
 async function openMicrophone(): Promise<MediaStream> {
@@ -415,7 +525,10 @@ async function openMicrophone(): Promise<MediaStream> {
   };
   try {
     return await navigator.mediaDevices.getUserMedia({ audio, video: false });
-  } catch {
+  } catch (error) {
+    if (!(error instanceof DOMException) || (error.name !== "OverconstrainedError" && error.name !== "NotSupportedError")) {
+      throw error;
+    }
     return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
   }
 }
@@ -477,77 +590,6 @@ function watchMicrophonePermission(): void {
       });
     })
     .catch(() => undefined);
-}
-
-function micErrorText(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Zezwól na mikrofon, a potem kliknij Włącz mikrofon.";
-  }
-  if (name === "NotReadableError" || name === "TrackStartError") {
-    return "Mikrofon jest zajęty przez inny program. Zamknij go i kliknij Włącz mikrofon.";
-  }
-  if (name === "NotFoundError") {
-    return "Nie znaleziono mikrofonu.";
-  }
-  return "Nie udało się włączyć mikrofonu. Kliknij Włącz mikrofon.";
-}
-
-function hasWake(text: string): boolean {
-  const words = text.split(/\s+/);
-  return words.some((word) => closeTo(word, "hejka")) && words.some((word) => closeTo(word, "kolego"));
-}
-
-function closeTo(word: string, target: string): boolean {
-  const token = foldLetters(word);
-  return token.length >= 4 && editDistance(token, target) <= 1;
-}
-
-function foldLetters(word: string): string {
-  return word
-    .toLowerCase()
-    .replace(/[^\p{L}]/gu, "")
-    .replace(/[ąà]/g, "a")
-    .replace(/ć/g, "c")
-    .replace(/ę/g, "e")
-    .replace(/ł/g, "l")
-    .replace(/ń/g, "n")
-    .replace(/ó/g, "o")
-    .replace(/ś/g, "s")
-    .replace(/[źż]/g, "z");
-}
-
-function editDistance(left: string, right: string): number {
-  const rows = left.length + 1;
-  const cols = right.length + 1;
-  const grid = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
-  for (let i = 0; i < rows; i += 1) {
-    grid[i][0] = i;
-  }
-  for (let j = 0; j < cols; j += 1) {
-    grid[0][j] = j;
-  }
-  for (let i = 1; i < rows; i += 1) {
-    for (let j = 1; j < cols; j += 1) {
-      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-      grid[i][j] = Math.min(grid[i - 1][j] + 1, grid[i][j - 1] + 1, grid[i - 1][j - 1] + cost);
-    }
-  }
-  return grid[left.length][right.length];
-}
-
-function stripWake(text: string): string {
-  const withoutGreeting = text.replace(
-    /^(?:cześć|czesć|czesc|hej|witaj|halo|dzień dobry|dzien dobry)(?![\p{L}])[,!\s]*/iu,
-    "",
-  );
-  return withoutGreeting
-    .split(/\s+/)
-    .filter((word) => word && !closeTo(word, "hejka") && !closeTo(word, "kolego"))
-    .join(" ")
-    .replace(/^[\s,!.?-]+|[\s,!.?-]+$/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function rms(samples: Float32Array): number {

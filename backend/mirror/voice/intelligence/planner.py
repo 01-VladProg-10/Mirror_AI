@@ -25,12 +25,15 @@ class Plan:
 
 
 def plan(text: str) -> Plan:
+    from mirror.voice.actions import device_command
+
     folded = fold(text)
     tools: list[str] = []
     steps: list[str] = []
     clarify = None
 
     widget_ops = operations(text)
+    device_decision = device_command(text, 50, 100)
     if widget_ops == [("ask", "")]:
         return Plan(
             "widget",
@@ -39,6 +42,8 @@ def plan(text: str) -> Plan:
             "Dopytaj, który widżet pokazać.",
             "Który widżet pokazać: pogodę, kalendarz czy zadania?",
         )
+    if widget_ops and all(mode == "hide" for mode, _ in widget_ops):
+        return Plan("widget", ("widget",), ("Ukryj wskazane widżety.",), "Ukryj wskazane widżety.")
     shown = {name for mode, name in widget_ops if mode == "show"}
     handled = {name for _, name in widget_ops if name}
     if widget_ops:
@@ -55,19 +60,22 @@ def plan(text: str) -> Plan:
     if _wants_memory_read(folded):
         tools.append("memory_read")
         steps.append("Odczytaj pamięć rozmów i preferencje.")
-    if _wants_weather(folded) and "weather" not in shown:
+    if device_decision:
+        tools.append("device")
+        steps.append("Ustaw sterowanie aplikacji.")
+    if _wants_weather(folded) and not widget_ops:
         tools.append("weather")
         steps.append("Pobierz pogodę z Open-Meteo.")
     if _wants_clock(folded):
         tools.append("clock")
         steps.append("Odczytaj datę i godzinę.")
-    if _wants_calc(folded):
+    if _wants_calc(folded) and not device_decision:
         tools.append("calculator")
         steps.append("Policz wynik poza modelem.")
     if _wants_search(folded):
         tools.append("search")
         steps.append("Wyszukaj aktualne informacje w internecie.")
-    if _wants_device(folded, handled):
+    if not device_decision and _wants_device(folded, handled):
         tools.append("mirror")
         steps.append("Wykonaj polecenie lustra.")
     elif _wants_greet(folded) and not tools:
@@ -86,6 +94,8 @@ def plan(text: str) -> Plan:
 
 
 def _wants_weather(folded: str) -> bool:
+    if re.search(r"\bile\s+stopni\b", folded) or re.search(r"\b(?:cieplo|zimno|chlodno|goraco)\b", folded):
+        return True
     return any(
         word in folded
         for word in (
@@ -97,6 +107,7 @@ def _wants_weather(folded: str) -> bool:
             "zachmurz",
             "wilgotn",
             "temperatura",
+            "temperatur",
             "slonc",
             "prognoz",
             "opad",
@@ -180,14 +191,6 @@ def _wants_device(folded: str, handled: set[str] | None = None) -> bool:
     if any(
         word in folded
         for word in (
-            "glos",
-            "scisz",
-            "podglos",
-            "dzwiek",
-            "jasno",
-            "ekran",
-            "przyciemn",
-            "rozjas",
             "muzyk",
             "piosen",
         )

@@ -20,7 +20,7 @@
       <aside id="voice" data-phase="boot">
         <div class="voice-head">
           <span id="voice-dot"></span>
-          <p id="voice-state">Ładowanie modeli…</p>
+          <p id="voice-state">Uruchamianie...</p>
         </div>
         <p id="voice-heard"></p>
         <p id="voice-reply"></p>
@@ -28,6 +28,7 @@
         <button id="voice-mic" type="button" hidden>Włącz mikrofon</button>
       </aside>
       <div id="widgets"></div>
+      <div id="control-feedback" role="status" aria-live="polite" hidden></div>
       <div class="volume">
         <label for="volume">Głośność</label>
         <input id="volume" type="range" min="0" max="100" value="50" />

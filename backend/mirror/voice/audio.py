@@ -8,7 +8,7 @@ from mirror.voice.errors import VoiceError
 
 TARGET_RATE = 16_000
 MIN_SECONDS = 0.18
-MAX_SECONDS = 15
+MAX_SECONDS = 25
 
 
 def decode_wav(payload: bytes) -> tuple[np.ndarray, int]:
@@ -43,9 +43,12 @@ def prepare_speech(audio: np.ndarray, sample_rate: int) -> np.ndarray | None:
         return None
     audio = audio - float(np.mean(audio))
     audio = highpass(audio, TARGET_RATE)
+    # Reject flat low-level input before gain can amplify it into a transcript.
+    if rms(audio) < 0.003:
+        return None
     audio = spectral_gate(audio)
     audio = normalize_speech(audio)
-    if rms(audio) < 0.008:
+    if rms(audio) < 0.004:
         return None
     return np.ascontiguousarray(audio, dtype=np.float32)
 
@@ -80,15 +83,24 @@ def spectral_gate(audio: np.ndarray) -> np.ndarray:
     if audio.size < frame:
         return audio
     window = np.hanning(frame).astype(np.float32)
-    starts = range(0, audio.size - frame + 1, hop)
+    starts = list(range(0, max(1, audio.size - frame + 1), hop))
+    if starts[-1] != audio.size - frame:
+        starts.append(audio.size - frame)
     frames = [audio[start : start + frame] * window for start in starts]
     if not frames:
         return audio
     spectrum = np.fft.rfft(np.stack(frames), axis=1)
     magnitude = np.abs(spectrum)
-    noise = np.percentile(magnitude, 20, axis=0) * 1.6 + 1e-6
-    ratio = magnitude / noise
-    gain = np.where(magnitude < noise, np.clip(ratio, 0.12, 1.0), 1.0).astype(np.float32)
+    frame_energy = np.sqrt(np.mean(np.square(np.stack(frames), dtype=np.float64), axis=1))
+    quiet = frame_energy <= np.percentile(frame_energy, 25)
+    # A continuous utterance has no trustworthy noise-only frames. Leave it intact.
+    if quiet.sum() < 3 or np.percentile(frame_energy, 75) < np.percentile(frame_energy, 25) * 1.8:
+        return audio
+    noise = np.median(magnitude[quiet], axis=0) + 1e-6
+    gain = np.clip(1.0 - (noise[None, :] / (magnitude + 1e-6)) ** 1.2, 0.35, 1.0)
+    # Smooth gains in time so individual consonant frames are not gated away.
+    for index in range(1, gain.shape[0]):
+        gain[index] = 0.65 * gain[index - 1] + 0.35 * gain[index]
     restored = np.fft.irfft(spectrum * gain, n=frame, axis=1).real.astype(np.float32)
     output = np.zeros(audio.size, dtype=np.float32)
     weight = np.zeros(audio.size, dtype=np.float32)
@@ -103,7 +115,8 @@ def normalize_speech(audio: np.ndarray) -> np.ndarray:
     peak = float(np.max(np.abs(audio))) if audio.size else 0.0
     if peak < 0.01:
         return audio
-    gain = min(4.0, 0.9 / peak)
+    level = rms(audio)
+    gain = min(3.0, 0.12 / max(level, 1e-6), 0.95 / peak)
     return np.clip(audio * gain, -1.0, 1.0).astype(np.float32)
 
 

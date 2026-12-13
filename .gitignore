@@ -7,3 +7,40 @@ node_modules/
 dist/
 models/
 .env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node.js
+node_modules/
+dist/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+*.log
+
+# Local databases
+db.sqlite3
+
+# Downloaded AI models
+*.gguf
+*.onnx
+*.pt
+*.pth
+
+# Cache
+.cache/
+
+# IDE settings
+.idea/
+.vscode/

@@ -21,6 +21,13 @@ def voice_status(request):
     return voice_payload(status())
 
 
+@require_GET
+def widget_calendar(request):
+    from mirror.voice.actions import calendar_data
+
+    return voice_payload({"ok": True, "data": calendar_data()})
+
+
 @require_POST
 def voice_transcribe(request):
     start_loading()
@@ -49,6 +56,7 @@ def voice_interpret(request):
             payload.get("text", ""),
             payload.get("volume", 50),
             payload.get("brightness", 100),
+            str(payload.get("weather_city") or ""),
         )
     except ModelsNotReady as exc:
         return voice_payload({"ok": False, "status": "loading", "error": str(exc)}, 503)

@@ -4,8 +4,10 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -23,13 +25,33 @@ from mirror.voice.intelligence.textutil import looks_secret, sanitize
 from mirror.voice.intelligence.tools import client
 
 
+def weather_fixture():
+    today = date.today()
+    hour = datetime.now(ZoneInfo("Europe/Warsaw")).replace(minute=0, second=0, microsecond=0)
+    return {
+        "current": {"temperature_2m": 8, "apparent_temperature": 6,
+                    "relative_humidity_2m": 70, "wind_speed_10m": 12,
+                    "cloud_cover": 30, "weather_code": 2},
+        "hourly": {"time": [(hour + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(8)],
+                   "temperature_2m": [8] * 8},
+        "daily": {"time": [(today + timedelta(days=i)).isoformat() for i in range(7)],
+                  "temperature_2m_min": [2] * 7, "temperature_2m_max": [9] * 7,
+                  "weather_code": [61] * 7, "precipitation_probability_max": [70] * 7,
+                  "sunrise": ["2026-12-14T07:40"] * 7,
+                  "sunset": ["2026-12-14T15:25"] * 7},
+    }
+
+
 class AssistantTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.assistant = Assistant(Path(self.tmp.name) / "assistant.sqlite3")
         client.reset_budget()
+        self.weather_patch = patch("mirror.voice.intelligence.tools.weather._forecast", return_value=weather_fixture())
+        self.weather_patch.start()
 
     def tearDown(self):
+        self.weather_patch.stop()
         self.assistant.store.close()
         self.tmp.cleanup()
 
@@ -41,7 +63,7 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(plan("Pokaż pogodę").tools, ("widget",))
         self.assertEqual(plan("Usuń kalendarz").tools, ("widget",))
         self.assertEqual(plan("Jaka jest teraz pogoda?").tools, ("weather",))
-        self.assertEqual(plan("Zwiększ głośność").tools, ("mirror",))
+        self.assertEqual(plan("Zwiększ głośność").tools, ("device",))
 
     def test_weather_forecast_clock_and_no_llm(self):
         from mirror.voice import llama_server
@@ -253,10 +275,14 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(tasks["actions"][0]["widget"], "tasks")
 
         both = self.assistant.answer("Usuń kalendarz i pokaż pogodę")
-        kinds = {(item["name"], item["widget"]) for item in both["actions"]}
+        kinds = {(item["name"], item.get("widget")) for item in both["actions"]}
         self.assertIn(("hide_widget", "calendar"), kinds)
-        self.assertIn(("show_widget", "weather"), kinds)
-        self.assertTrue(any(word in both["reply"] for word in ("stopni", "stopień", "prognozy")))
+        self.assertNotIn(("update_widget", "weather"), kinds)
+        self.assertIn("którego miasta", both["reply"])
+
+        selected = self.assistant.answer("Pokaż pogodę w Warszawie")
+        self.assertEqual(selected["actions"][0]["name"], "update_widget")
+        self.assertEqual(selected["actions"][0]["data"]["city"], "Warszawa")
 
         hidden = self.assistant.answer("Schowaj widżety")
         self.assertEqual(
@@ -270,7 +296,8 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(asked["actions"], [])
 
         spoken = self.assistant.answer("Jaka jest teraz pogoda w Warszawie?")
-        self.assertEqual(spoken["actions"], [])
+        self.assertEqual(spoken["actions"][0]["name"], "refresh_widget")
+        self.assertEqual(spoken["actions"][0]["data"]["city"], "Warszawa")
 
     def test_rate_limit(self):
         previous = client.LIMIT
