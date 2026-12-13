@@ -6,6 +6,8 @@ Zwróć wyłącznie JSON bez markdown:
 Dozwolone name: greet, get_time, get_weather, set_brightness, set_volume, music, show_calendar, show_tasks.
 value to liczba 0-100 dla jasności i głośności, on/off/pause dla music, a w pozostałych akcjach pusty string.
 Nie wymyślaj godziny, pogody, kalendarza ani zadań. Przy tych prośbach reply zostaw puste.
+Nie przedstawiaj przypuszczeń jako faktów. Gdy nie znasz odpowiedzi, zostaw reply puste.
+Pogodę, godzinę i obliczenia uzupełniają narzędzia. Nie wpisuj własnych liczb.
 Zwiększ to +15 wobec podanego stanu, zmniejsz to -15. Trzymaj wartość w zakresie 0-100.
 Wybierz jedną akcję pasującą do OSTATNIEJ wypowiedzi, nie do przykładu.
 Przykłady:
@@ -60,6 +62,25 @@ class Bielik:
             return normalize_decision(json.loads(extract_json(raw)))
         except (json.JSONDecodeError, ValueError, TypeError):
             return decision_from_keywords(text)
+
+    def reply_grounded(self, question: str, data: str, conversation: str) -> dict:
+        if not self._ready:
+            self.load()
+        from mirror.voice import llama_server
+        from mirror.voice.intelligence.prompt import GROUNDED_PROMPT
+
+        user = f"{conversation}\n{data}\nPytanie: {question}"
+        raw = llama_server.complete(GROUNDED_PROMPT, user)
+        try:
+            payload = json.loads(extract_json(raw))
+        except (json.JSONDecodeError, ValueError, TypeError):
+            return {"reply": "Nie mam wystarczających danych.", "uncertain": True}
+        if not isinstance(payload, dict):
+            return {"reply": "Nie mam wystarczających danych.", "uncertain": True}
+        reply = str(payload.get("reply", "")).strip()
+        if not reply:
+            return {"reply": "Nie mam wystarczających danych.", "uncertain": True}
+        return {"reply": reply, "uncertain": bool(payload.get("uncertain", False))}
 
 
 def extract_json(raw: str) -> str:

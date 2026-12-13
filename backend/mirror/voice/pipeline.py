@@ -1,6 +1,4 @@
-from mirror.voice.actions import execute
 from mirror.voice.audio import decode_wav, prepare_speech
-from mirror.voice.brain import bielik
 from mirror.voice.correct import correct_utterance
 from mirror.voice.errors import ModelsNotReady, VoiceError
 from mirror.voice.runtime import infer_lock, status
@@ -23,16 +21,18 @@ def transcribe_wav(payload: bytes) -> dict:
 
 
 def interpret_text(text: str, volume, brightness) -> dict:
-    require_brain()
     heard = " ".join(str(text).split())[:400]
     if not heard:
         raise VoiceError("Brak tekstu do interpretacji.")
     corrected = correct_utterance(heard) or heard
     volume_level = parse_level(volume, 50)
     brightness_level = parse_level(brightness, 100)
-    with infer_lock:
-        decision = bielik.interpret(corrected, volume_level, brightness_level)
-    result = execute(decision, corrected, volume_level, brightness_level)
+    from mirror.voice.intelligence.engine import get_assistant
+    from mirror.voice.intelligence.planner import plan
+
+    if "mirror" in plan(corrected).tools:
+        require_brain()
+    result = get_assistant().answer(corrected, volume_level, brightness_level)
     result["ok"] = True
     result["heard"] = heard
     result["transcript"] = corrected

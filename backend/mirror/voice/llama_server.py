@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import subprocess
 import threading
@@ -15,8 +16,14 @@ LLAMA_ZIP = (
     "b12359/llama-b12359-bin-win-cpu-x64.zip"
 )
 
+logger = logging.getLogger("mirror.voice")
 _lock = threading.Lock()
 _started = False
+_llm_calls = 0
+
+
+def llm_call_count() -> int:
+    return _llm_calls
 
 
 def ensure_started() -> None:
@@ -205,6 +212,9 @@ def health_ok() -> bool:
 
 
 def post_chat(payload: dict) -> str:
+    global _llm_calls
+    _llm_calls += 1
+    logger.info("Bielik: wywołanie %s.", _llm_calls)
     body = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         endpoint("/v1/chat/completions"),

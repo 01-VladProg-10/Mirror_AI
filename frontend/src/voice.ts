@@ -1,3 +1,5 @@
+import { applyWidgets, restoreWidgets } from "./widgets";
+
 type Phase =
   | "boot"
   | "model-error"
@@ -13,6 +15,7 @@ type VoiceAction = {
   value?: string | number | null;
   title?: string;
   body?: string;
+  widget?: string;
 };
 
 type StatusResponse = {
@@ -65,11 +68,9 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
   const heardText = requireElement<HTMLParagraphElement>("#voice-heard");
   const replyText = requireElement<HTMLParagraphElement>("#voice-reply");
   const micButton = requireElement<HTMLButtonElement>("#voice-mic");
-  const panel = requireElement<HTMLElement>("#mirror-panel");
-  const panelTitle = requireElement<HTMLHeadingElement>("#mirror-panel-title");
-  const panelBody = requireElement<HTMLParagraphElement>("#mirror-panel-body");
   const musicState = requireElement<HTMLParagraphElement>("#music-state");
   const veil = requireElement<HTMLDivElement>("#brightness-veil");
+  restoreWidgets();
 
   let phase: Phase = "boot";
   let brightness = 100;
@@ -337,7 +338,6 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
   }
 
   function applyActions(actions: VoiceAction[]): void {
-    let showedPanel = false;
     for (const action of actions) {
       if (action.name === "set_volume" && action.value != null) {
         const level = String(clamp(Number(action.value)));
@@ -354,16 +354,8 @@ export function startVoice(volumeInput: HTMLInputElement, volumeValue: HTMLSpanE
         musicState.textContent =
           mode === "pause" ? "Muzyka wstrzymana" : mode === "off" ? "Muzyka wyłączona" : "Muzyka włączona";
       }
-      if (action.name === "show_calendar" || action.name === "show_tasks") {
-        panel.hidden = false;
-        panelTitle.textContent = action.title || "";
-        panelBody.textContent = action.body || "";
-        showedPanel = true;
-      }
     }
-    if (!showedPanel) {
-      panel.hidden = true;
-    }
+    applyWidgets(actions);
   }
 
   function speak(text: string): void {

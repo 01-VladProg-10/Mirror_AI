@@ -147,46 +147,12 @@ def titles_for_today(path, key: str) -> list[str]:
 
 
 def weather_speech() -> str:
-    import urllib.error
-    import urllib.request
+    from mirror.voice.intelligence.tools.weather import home_today_speech
 
-    query = (
-        "https://api.open-meteo.com/v1/forecast"
-        f"?latitude={settings.WEATHER_LATITUDE}&longitude={settings.WEATHER_LONGITUDE}"
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min"
-        "&timezone=Europe%2FWarsaw&forecast_days=1"
-    )
-    request = urllib.request.Request(query, headers={"User-Agent": "mirror-local"})
-    try:
-        with urllib.request.urlopen(request, timeout=6) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        daily = payload["daily"]
-        code = int(daily["weather_code"][0])
-        low = round(float(daily["temperature_2m_min"][0]))
-        high = round(float(daily["temperature_2m_max"][0]))
-    except (OSError, urllib.error.URLError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
-        return "Nie mogę teraz sprawdzić pogody. Brak połączenia z serwisem prognozy."
-    return (
-        f"Dziś w {settings.WEATHER_PLACE} będzie {weather_phrase(code)}. "
-        f"Temperatura od {low} do {high} stopni."
-    )
+    return home_today_speech()
 
 
 def weather_phrase(code: int) -> str:
-    if code == 0:
-        return "bezchmurnie"
-    if code in (1, 2):
-        return "z niewielkim zachmurzeniem"
-    if code == 3:
-        return "pochmurno"
-    if code in (45, 48):
-        return "mgliście"
-    if code in (51, 53, 55, 56, 57):
-        return "z mżawką"
-    if code in (61, 63, 65, 66, 67, 80, 81, 82):
-        return "deszczowo"
-    if code in (71, 73, 75, 77, 85, 86):
-        return "śnieżnie"
-    if code in (95, 96, 99):
-        return "burzowo"
-    return "zmiennie"
+    from mirror.voice.intelligence.tools.weather import phrase_for_code
+
+    return phrase_for_code(code)

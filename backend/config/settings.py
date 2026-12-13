@@ -1,6 +1,24 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_local_env() -> None:
+    for path in (BASE_DIR.parent / ".env", BASE_DIR / ".env"):
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_local_env()
 
 SECRET_KEY = "dev-mirror-local-only"
 DEBUG = True
@@ -38,6 +56,11 @@ LLAMA_PORT = 8099
 WEATHER_LATITUDE = 52.2297
 WEATHER_LONGITUDE = 21.0122
 WEATHER_PLACE = "Warszawie"
+ASSISTANT_DB = BASE_DIR / "data" / "assistant.sqlite3"
+KNOWLEDGE_DIR = BASE_DIR / "data" / "knowledge"
+TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
+BRAVE_API_KEY = os.environ.get("BRAVE_API_KEY", "")
+SERPER_API_KEY = os.environ.get("SERPER_API_KEY", "")
 
 LOGGING = {
     "version": 1,

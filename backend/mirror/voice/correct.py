@@ -27,6 +27,12 @@ _FUZZY = (
     "zrobienia",
     "zadania",
     "zadanie",
+    "pokaż",
+    "usuń",
+    "schowaj",
+    "ukryj",
+    "wyświetl",
+    "dodaj",
     "przyciemnij",
     "rozjaśnij",
 )
@@ -44,6 +50,12 @@ _PHRASES = (
     "włącz muzykę",
     "wyłącz muzykę",
     "otwórz kalendarz",
+    "pokaż pogodę",
+    "pokaż kalendarz",
+    "pokaż zadania",
+    "usuń kalendarz",
+    "usuń pogodę",
+    "schowaj kalendarz",
     "co mam dzisiaj do zrobienia",
 )
 
